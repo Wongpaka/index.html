@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>ICU Scheduler Jan 2570</title>
+
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+
+<style>
+
+body{
+    background:#f5f6fa;
+    padding:20px;
+}
+
+h1{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+.schedule-table{
+    font-size:12px;
+    background:white;
+}
+
+.area1{
+    background:#d9edf7;
+}
+
+.area2{
+    background:#d4edda;
+}
+
+.area4{
+    background:#ffe5b4;
+}
+
+.area5{
+    background:#eadcf8;
+}
+
+.tdm{
+    background:#fff59d;
+}
+
+.fix{
+    background:#ffcccc;
+}
+
+.v{
+    background:#cce5ff;
+}
+
+.bd{
+    background:#ffd6a5;
+}
+
+.x{
+    background:#dddddd;
+}
+
+.summary-card{
+    background:white;
+    padding:15px;
+    border-radius:10px;
+    margin-top:20px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container-fluid">
+
+<h1>ICU Scheduler มกราคม 2570</h1>
+
+<div class="row">
+
+<div class="col-md-12">
+
+<button class="btn btn-success"
+onclick="exportExcel()">
+Export Excel
+</button>
+
+<button class="btn btn-primary"
+onclick="exportCSV()">
+Export CSV
+</button>
+
+<button class="btn btn-warning"
+onclick="validateCoverage()">
+Check Coverage
+</button>
+
+</div>
+
+</div>
+
+<br>
+
+<div class="table-responsive">
+
+<table
+id="scheduleTable"
+class="table table-bordered schedule-table">
+
+<thead>
+<tr>
+<th>Name</th>
+</tr>
+</thead>
+
+<tbody>
+</tbody>
+
+</table>
+
+</div>
+
+<div class="summary-card">
+
+<h4>Summary</h4>
+
+<div id="summary">
+ยังไม่มีข้อมูล
+</div>
+
+</div>
+
+</div>
+
+<script>
+
+const DAYS = 31;
+
+const pharmacists = [
+"NAT",
+"AMY",
+"TEE",
+"BOW",
+"JANE",
+"POON"
+];
+
+const defaultSchedule = {
+
+"NAT":{
+5:"FIX",
+20:"TDM",
+21:"FIX",
+22:"FIX",
+23:"FIX",
+24:"FIX",
+25:"TDM",
+28:"FIX"
+},
+
+"AMY":{
+1:"FIX",
+2:"V",
+3:"V",
+20:"FIX",
+31:"FIX"
+},
+
+"TEE":{
+1:"FIX",
+2:"FIX",
+15:"V",
+22:"FIX",
+27:"V",
+28:"FIX",
+29:"BD",
+30:"FIX",
+31:"V"
+},
+
+"BOW":{
+9:"FIX",
+10:"FIX",
+11:"V",
+16:"FIX",
+17:"FIX",
+31:"FIX"
+},
+
+"JANE":{
+9:"FIX",
+10:"FIX",
+11:"FIX",
+24:"FIX",
+29:"V",
+30:"FIX"
+},
+
+"POON":{
+15:"FIX",
+16:"FIX",
+17:"FIX",
+18:"FIX",
+19:"FIX"
+}
+
+};
+
+function buildTable(){
+
+const thead =
+document.querySelector("#scheduleTable thead tr");
+
+for(let d=1;d<=31;d++){
+
+const th=document.createElement("th");
+th.innerText=d;
+
+thead.appendChild(th);
+
+}
+
+const tbody =
+document.querySelector("#scheduleTable tbody");
+
+pharmacists.forEach(p=>{
+
+const tr=document.createElement("tr");
+
+let html=`<td><b>${p}</b></td>`;
+
+for(let d=1;d<=31;d++){
+
+let value="";
+
+if(defaultSchedule[p][d]){
+
+value=defaultSchedule[p][d];
+
+}else{
+
+value="";
+}
+
+html+=`
+<td contenteditable='true'>
+${value}
+</td>
+`;
+
+}
+
+tr.innerHTML=html;
+
+tbody.appendChild(tr);
+
+});
+
+}
+
+buildTable();
+
+function exportExcel(){
+
+const table =
+document.getElementById(
+"scheduleTable"
+);
+
+const wb =
+XLSX.utils.table_to_book(
+table,
+{sheet:"January2570"}
+);
+
+XLSX.writeFile(
+wb,
+"ICU_Jan2570.xlsx"
+);
+
+}
+
+function exportCSV(){
+
+let csv="";
+
+const rows=
+document.querySelectorAll("table tr");
+
+rows.forEach(row=>{
+
+let cols=row.querySelectorAll("td,th");
+
+let line=[];
+
+cols.forEach(col=>{
+
+line.push(
+col.innerText
+.replace(/,/g," ")
+);
+
+});
+
+csv+=line.join(",")+"\n";
+
+});
+
+const blob =
+new Blob(
+[csv],
+{type:"text/csv"}
+);
+
+const a =
+document.createElement("a");
+
+a.href=
+URL.createObjectURL(blob);
+
+a.download=
+"ICU_Jan2570.csv";
+
+a.click();
+
+}
+
+function validateCoverage(){
+
+let rows =
+document.querySelectorAll(
+"#scheduleTable tbody tr"
+);
+
+let report=[];
+
+for(let day=1;day<=31;day++){
+
+let areas={
+"1":0,
+"2":0,
+"4":0,
+"5":0
+};
+
+rows.forEach(r=>{
+
+let val =
+r.children[day].innerText
+.trim();
+
+if(
+val==="1"||
+val==="2"||
+val==="4"||
+val==="5"
+){
+areas[val]++;
+}
+
+});
+
+let ok=
+areas["1"]===1 &&
+areas["2"]===1 &&
+areas["4"]===1 &&
+areas["5"]===1;
+
+report.push({
+day,
+status:ok
+});
+}
+
+let fail=
+report.filter(x=>!x.status);
+
+if(fail.length===0){
+
+alert(
+"Coverage ICU ผ่านทุกวัน ✅"
+);
+
+}else{
+
+alert(
+"Coverage ไม่ผ่านวันที่: "
++
+fail.map(x=>x.day)
+.join(", ")
+);
+
+}
+
+}
+
+function calculateSummary(){
+
+const rows=
+document.querySelectorAll(
+"#scheduleTable tbody tr"
+);
+
+let html=
+"<table class='table table-bordered'>";
+
+html+=`
+<tr>
+<th>Name</th>
+<th>ICU1</th>
+<th>ICU2</th>
+<th>ICU4</th>
+<th>ICU5</th>
+<th>TDM</th>
+<th>OFF</th>
+</tr>
+`;
+
+rows.forEach(r=>{
+
+let name =
+r.children[0].innerText;
+
+let icu1=0;
+let icu2=0;
+let icu4=0;
+let icu5=0;
+let tdm=0;
+let off=0;
+
+for(let d=1;d<=31;d++){
+
+let v =
+r.children[d]
+.innerText.trim();
+
+if(v==="1") icu1++;
+if(v==="2") icu2++;
+if(v==="4") icu4++;
+if(v==="5") icu5++;
+if(v==="TDM") tdm++;
+
+if(
+v==="FIX"||
+v==="V"||
+v==="BD"||
+v==="X"
+){
+off++;
+}
+
+}
+
+html+=`
+<tr>
+<td>${name}</td>
+<td>${icu1}</td>
+<td>${icu2}</td>
+<td>${icu4}</td>
+<td>${icu5}</td>
+<td>${tdm}</td>
+<td>${off}</td>
+</tr>
+`;
+
+});
+
+html+="</table>";
+
+document.getElementById(
+"summary"
+).innerHTML=html;
+
+}
+
+setInterval(
+calculateSummary,
+1000
+);
+
+</script>
+
+</body>
+</html>
+``
